@@ -560,3 +560,9 @@ Preview access verified after diagnosing credential mismatch: the isolated devel
 
 Added an owner/sales-only overview inside Payload `/admin`: confirmed new/in-progress counts, five recent confirmed requests, top five products by product-list selections over the default 30-day period, CTR and small-sample labels, customer files, inventory and email delivery links. Queries use explicit access control and exclude demo/unverified/unfinished uploaded requests. Failures show unavailable rather than zero. Overview is manually refreshed; the separate full report retains automatic updates. TypeScript and existing staff-workspace tests passed. Preview release is awaiting build and visual review; this entry does not claim production publication.
 
+# 6 December 2026 — Reduced idle database polling
+
+Published production-only cost fix on release branch `codex/reduce-idle-database-cost` commit4bee6a4, preserving previous live UI. Inngest delivery cron changed from five to ten minutes,288→144checks/day, with signing, concurrency, retries and15-minute intake health unchanged.16delivery/security tests, TypeScript and cloud build succeeded; reviewer found no blocker. Vercel production `dpl_9UjjZFZ3GgCLaQkS1EG6BwvJ68y3` was promoted; public `/en`200 and provider sync returned `Successfully registered`, `modified:true`. No real test email sent. Measured cost savings and a post-sync scheduled execution remain unverified.
+
+Neon account access requires the existing Nour Google passkey. Per-project bill, auto-suspend, compute sizing, spending alerts and development database cost cannot yet be inspected. Google Ads client account918-712-7088 still at payment signup; no campaign activated. Current offer shown spendEGP12,000/getEGP12,000, spend by4Feb2027. Need human Neon authentication and client payment details/spend approval; conversions still require completion before launch. See docs/database-cost-review-2026-12-06.md for precise limits.
+
