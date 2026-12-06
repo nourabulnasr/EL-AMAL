@@ -24,7 +24,9 @@ export function createDeliveryScheduler(env:Record<string,string|undefined>,run:
  const client=new Inngest({id:'el-amal-delivery',isDev:false,
   signingKey:env.INNGEST_SIGNING_KEY,eventKey:env.INNGEST_EVENT_KEY});
  const delivery=client.createFunction({id:'process-quotation-delivery',
-  triggers:[{cron:'*/5 * * * *'}],concurrency:1,retries:2},()=>runScheduledDelivery(run));
+  // Leave an idle window beyond Neon's five-minute suspend delay. Keep the
+  // cadence below the existing 15-minute intake health cutoff; never relax it.
+  triggers:[{cron:'*/10 * * * *'}],concurrency:1,retries:2},()=>runScheduledDelivery(run));
  const handlers=serve({client,functions:[delivery],serveOrigin:env.SITE_URL});
  const wrap=(handler:typeof handlers.GET)=>async(request:NextRequest,context?:unknown)=>{
   if(env.VERCEL_ENV!=='production'||!cmsEnabled(env)||env.DELIVERY_OPERATIONS_ENABLED!=='true'||!env.INNGEST_SIGNING_KEY?.trim()){

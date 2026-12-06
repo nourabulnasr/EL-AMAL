@@ -3,6 +3,14 @@ import {createHmac} from 'node:crypto';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createDeliveryScheduler,runScheduledDelivery} from '../src/lib/delivery-scheduler.ts';
+import {isDeliveryHealthFresh,DELIVERY_START_BUDGET_MS} from '../src/lib/delivery-operations.ts';
+
+test('ten-minute delivery cadence retains bounded runtime headroom without weakening stale-health rejection',()=>{
+ const now=Date.now();
+ const row={lastOutcome:'complete',lastSuccessAt:new Date(now-10*60000-DELIVERY_START_BUDGET_MS).toISOString()};
+ assert.equal(isDeliveryHealthFresh(row,now),true);
+ assert.equal(isDeliveryHealthFresh({...row,lastSuccessAt:new Date(now-15*60000-1).toISOString()},now),false);
+});
 
 const env={VERCEL_ENV:'production',CMS_ENABLED:'true',DATABASE_URL:'postgresql://unused.invalid/test',PAYLOAD_SECRET:'s'.repeat(40),DELIVERY_OPERATIONS_ENABLED:'true',INNGEST_SIGNING_KEY:'signkey-prod-'+ 'a'.repeat(64),SITE_URL:'https://www.al-amaleg.com'};
 const request=method=>new Request('https://www.al-amaleg.com/api/inngest',{method,...(method==='POST'?{headers:{'content-type':'application/json'},body:'{}'}:{})});
