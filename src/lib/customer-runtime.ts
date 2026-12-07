@@ -2,6 +2,8 @@ import { customerSettings,quotationSettings } from "./customer-readiness";
 import { customerHandlers } from "./customer-http";
 import { allowRequest, requestLimitKey } from "./request-limits";
 import { loadCatalogue } from "./load-catalogue";
+import { deliveryEventsEnabled } from "./delivery-wake";
+import { refreshDeliveryHealth, wakeDeliveryAfterCommit } from "./delivery-runtime";
 import {
   submitCustomerEnquiry,
   resendCustomerEnquiry,
@@ -23,13 +25,18 @@ export const handlers = customerHandlers({
   quotationEnabled:()=>!!quotationSettings(),
   allow: async (headers, scope) =>
     allowRequest(await cms(), requestLimitKey(headers, scope), 6),
-  submit: async (input) =>
-    submitCustomerEnquiry(
-      await cms(),
-      input,
-      await loadCatalogue(),
-      settings(),
+  submit: (input) =>
+    wakeDeliveryAfterCommit(
+      async()=>submitCustomerEnquiry(
+        await cms(),input,await loadCatalogue(),settings(),
+        deliveryEventsEnabled(process.env)?refreshDeliveryHealth:undefined,
+      ),
+      result=>!result.repeated,
     ),
-  resend: async (reference) =>
-    resendCustomerEnquiry(await cms(), reference, settings()),
+  resend: async (reference) => {
+    await wakeDeliveryAfterCommit(
+      async()=>resendCustomerEnquiry(await cms(),reference,settings()),
+      result=>result?.outcome==='queued',
+    );
+  },
 });

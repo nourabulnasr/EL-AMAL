@@ -37,10 +37,16 @@ export function isDeliveryHealthFresh(row:{lastOutcome?:unknown;lastSuccessAt?:u
 }
 
 /** New intake fails closed during an outage; existing request-key retries run first. */
-export async function assertFreshDeliveryHealth(query:(statement:string)=>Promise<{rows:Record<string,unknown>[]}>,now?:number){
- const result=await query(`SELECT last_outcome AS "lastOutcome",last_success_at::text AS "lastSuccessAt"
-  FROM delivery_operations WHERE key='delivery' LIMIT 1`);
- if(!isDeliveryHealthFresh(result.rows[0],now??Date.now()))throw new Error('Delivery is temporarily unavailable');
+export async function assertFreshDeliveryHealth(
+ query:(statement:string)=>Promise<{rows:Record<string,unknown>[]}>,
+ now?:number,
+ refresh?:()=>Promise<WorkerResult>,
+){
+ const healthy=async()=>isDeliveryHealthFresh((await query(`SELECT last_outcome AS "lastOutcome",last_success_at::text AS "lastSuccessAt"
+  FROM delivery_operations WHERE key='delivery' LIMIT 1`)).rows[0],now??Date.now());
+ if(await healthy())return;
+ if(refresh&&(await refresh()).outcome==='complete'&&await healthy())return;
+ throw new Error('Delivery is temporarily unavailable');
 }
 
 type Dependencies={secret:()=>string|undefined;enabled:()=>boolean;run:()=>Promise<{outcome:string}>};

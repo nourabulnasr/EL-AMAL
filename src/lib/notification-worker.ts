@@ -8,12 +8,12 @@ export type NotificationTransport={send:(message:{from?:string;to:string;subject
 export function retryDelay(attempt:number){return Math.min(3600,60*2**Math.max(0,attempt-1));}
 // No transport is configured by default. A protected caller supplies the transport.
 // Transport implementations must deduplicate on idempotencyKey, including after an ambiguous timeout.
-export async function deliverNextNotification(payload:Payload,transport?:NotificationTransport){
+export async function deliverNextNotification(payload:Payload,transport?:NotificationTransport,maintain=true){
  if(!transport)return {outcome:'disabled' as const};
  const pool=payload.db.pool;
  // Provider deduplication expires after 24 hours. Never retry across that boundary.
  // Use queue creation as a conservative lower bound on the first possible send.
- await maintainNotifications(payload);
+ if(maintain)await maintainNotifications(payload);
  // The same atomic claim enforces customer confirmation for first sends and retries.
  // Demo/test confirmations never qualify. Verification is immutable once recorded.
  const lease=randomUUID();

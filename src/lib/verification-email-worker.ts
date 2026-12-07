@@ -4,11 +4,11 @@ import {openMessage} from './verification-message.ts';
 import {retryDelay,type NotificationTransport} from './notification-worker.ts';
 import {maintainVerificationEmails} from './delivery-store.ts';
 
-export async function deliverNextVerification(payload:Payload,secret:string,transport?:NotificationTransport){
+export async function deliverNextVerification(payload:Payload,secret:string,transport?:NotificationTransport,maintain=true){
  if(!transport||secret.length<32)return {outcome:'disabled' as const};
  const pool=payload.db.pool;
  // Never disturb an active lease. Terminal envelopes are erased; receipts/status remain.
- await maintainVerificationEmails(payload);
+ if(maintain)await maintainVerificationEmails(payload);
  const lease=randomUUID();
  const claimed=await pool.query(`UPDATE verification_emails SET status='processing',attempts=attempts+1,
   lease_token=$1,lease_expires_at=now()+interval '5 minutes',updated_at=now() WHERE id=(
