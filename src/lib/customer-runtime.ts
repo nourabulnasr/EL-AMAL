@@ -1,7 +1,7 @@
 import { customerSettings,quotationSettings } from "./customer-readiness";
 import { customerHandlers } from "./customer-http";
 import { allowRequest, requestLimitKey } from "./request-limits";
-import { loadCatalogue } from "./load-catalogue";
+import { loadFreshCatalogue } from "./load-catalogue";
 import { deliveryEventsEnabled } from "./delivery-wake";
 import { refreshDeliveryHealth, wakeDeliveryAfterCommit } from "./delivery-runtime";
 import {
@@ -28,7 +28,7 @@ export const handlers = customerHandlers({
   submit: (input) =>
     wakeDeliveryAfterCommit(
       async()=>submitCustomerEnquiry(
-        await cms(),input,await loadCatalogue(),settings(),
+        await cms(),input,await loadFreshCatalogue(),settings(),
         deliveryEventsEnabled(process.env)?refreshDeliveryHealth:undefined,
       ),
       result=>!result.repeated,

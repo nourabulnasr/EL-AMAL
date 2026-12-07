@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {parseInterestEvents,parseInterestQuery,interestCsv,interestMetrics} from '../src/lib/product-interest.ts';
-import {createInterestSession,readInterestSession,interestSessionHash} from '../src/lib/product-interest-session.ts';
+import {INTEREST_COOKIE,createInterestSession,readInterestSession,interestSessionHash} from '../src/lib/product-interest-session.ts';
 import {interestHandler} from '../src/lib/product-interest-http.ts';
 
 const event={kind:'impression',productId:'cms-1',locale:'en',list:'catalogue'};
@@ -66,4 +66,22 @@ test('disabled, staff, bot, privacy-signal and throttled requests never write an
   for(const headers of [{'sec-gpc':'1'},{dnt:'1'},{'user-agent':'Googlebot'}]){
     const {handler,req,saved}=setup();assert.equal((await handler(req({action:'start',device:'desktop',consent:true},headers))).status,403);assert.equal(saved.length,0);
   }
+});
+test('invalid batches avoid database quota and auth while valid batches and starts keep those checks',async()=>{
+  const checks=[];
+  const {handler,req,saved}=setup({
+    allow:async()=>{checks.push('quota');return true;},
+    isStaff:async()=>{checks.push('staff');return false;},
+  });
+  const signedCookie=issued=>INTEREST_COOKIE+'='+createInterestSession(secret,'desktop',issued);
+  const cookie=signedCookie(now);
+  assert.equal((await handler(req({events:[event]},{cookie:signedCookie(now-1800000)}))).status,401);
+  assert.equal((await handler(req({events:[event]},{cookie:cookie+'x'}))).status,401);
+  assert.equal((await handler(req({events:[{...event,kind:'invalid'}]},{cookie}))).status,400);
+  assert.equal((await handler(req({action:'stop'},{cookie}))).status,200);
+  assert.deepEqual(checks,[]);
+  assert.equal((await handler(req({events:[event]},{cookie}))).status,202);
+  assert.equal((await handler(req({action:'start',consent:true,device:'desktop'}))).status,200);
+  assert.deepEqual(checks,['quota','staff','quota','staff']);
+  assert.equal(saved.length,1);
 });
