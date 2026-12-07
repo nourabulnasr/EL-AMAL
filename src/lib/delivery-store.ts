@@ -29,6 +29,15 @@ export async function completeDeliveryLease(payload:Payload,key:string,lease:str
  return !!updated.rowCount;
 }
 
+export async function completeMaintenanceLease(payload:Payload,lease:string,outcome:'maintenance'|'error'){
+ const result=await payload.db.pool.query(`UPDATE delivery_operations SET
+  lease_token=NULL,lease_expires_at=NULL,last_completed_at=now(),
+  last_success_at=CASE WHEN $2='maintenance' THEN now() ELSE last_success_at END,
+  last_outcome=$2,failures=CASE WHEN $2='error' THEN 1 ELSE 0 END,updated_at=now()
+  WHERE key='maintenance' AND lease_token=$1 AND lease_expires_at>now()`,[lease,outcome]);
+ return !!result.rowCount;
+}
+
 /** Earliest time either worker could claim a row, including a recoverable lease. */
 export async function nextDeliveryAttempt(payload:Payload):Promise<string|null>{
  const result=await payload.db.pool.query(`SELECT GREATEST(now(),min(available_at)) AS "nextAttemptAt",count(*) AS pending FROM (

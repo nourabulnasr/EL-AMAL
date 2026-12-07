@@ -77,16 +77,34 @@ test('scheduler exposes disabled or degraded operation as retryable unhealthy st
   assert.equal(response.status,503);
  }
 });
-test('a maintenance-only scheduler run succeeds without representing mail delivery readiness',async()=>{
- const {runDeliveryOperations}=await import('../src/lib/delivery-runner.ts');
- const payload={db:{pool:{query:async()=>({rows:[{id:1}],rowCount:1})}}};
+test('daily maintenance succeeds under a held mail lease without touching delivery health',async()=>{
+ const {runDeliveryMaintenance}=await import('../src/lib/delivery-runner.ts');
+ const mailHealth={key:'delivery',lease:'still-processing',outcome:'complete'};
+ let maintenanceLease;
+ const payload={db:{pool:{query:async(statement,params)=>{
+  if(statement.startsWith('INSERT INTO delivery_operations')){
+   if(params[0]===mailHealth.key)return {rowCount:0};
+   assert.equal(params[0],'maintenance');
+   maintenanceLease=params[1];
+  }else{
+   assert.ok(statement.includes("WHERE key='maintenance' AND lease_token=$1"));
+   assert.deepEqual(params,[maintenanceLease,'maintenance']);
+   assert.equal(statement.includes('verification_pending'),false);
+  }
+  return {rowCount:1};
+ }}}};
  let maintained=false;
- const handler=deliveryOperationsHandler({secret:()=>secret,enabled:()=>true,run:()=>runDeliveryOperations(payload,{secret,maintenance:async()=>{maintained=true;}})});
+ const handler=deliveryOperationsHandler({secret:()=>secret,enabled:()=>true,run:()=>runDeliveryMaintenance(payload,{
+  deadlineAt:Date.now()+40000,retentionEnabled:false,maintain:async options=>{
+   assert.equal(options.maxItems,25);
+   maintained=true;
+  },
+ })});
  const response=await handler(request());
  assert.equal(response.status,200);
  const result=await response.json();
  assert.equal(result.outcome,'maintenance');
- assert.equal(result.processed,0);assert.equal(result.accepted,0);assert.equal(maintained,true);
+ assert.equal(maintained,true);
  assert.equal(isDeliveryHealthFresh({lastOutcome:result.outcome,lastSuccessAt:new Date().toISOString()}),false);
 });
 test('an idle mail run checks both queues and keeps daily retention out of event processing',async()=>{

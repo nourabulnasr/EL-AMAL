@@ -28,11 +28,12 @@ export async function runScheduledDelivery(run:()=>Promise<DeliveryResult>):Prom
 /** Every batch has its own bounded request. The outbox remains the source of retry timing. */
 export async function runEventDelivery(run:Run,step:DeliverySteps,scheduled:boolean):Promise<DeliveryResult>{
  const counts={processed:0,accepted:0,failures:0};
+ let maintenanceDue=scheduled;
  let outcome='complete';
  for(let batch=0;batch<DELIVERY_FOLLOW_UP_BATCH_LIMIT;batch++){
   const result=await step.run(`delivery-batch-${batch}`,async()=>{
    try{
-    const next=await run(scheduled&&batch===0?'fallback':'event');
+    const next=await run(maintenanceDue?'fallback':'event');
     if(next.outcome==='overlap')return {outcome:'overlap',nextAttemptAt:new Date(Date.now()+120000).toISOString()};
     if(!['complete','degraded','maintenance'].includes(next.outcome))throw new Error();
     return {outcome:next.outcome,processed:next.processed??0,accepted:next.accepted??0,
@@ -40,6 +41,7 @@ export async function runEventDelivery(run:Run,step:DeliverySteps,scheduled:bool
    }catch{throw new Error('Delivery schedule unavailable');}
   });
   outcome=result.outcome;
+  if(outcome!=='overlap')maintenanceDue=false;
   counts.processed+=result.processed??0;
   counts.accepted+=result.accepted??0;
   counts.failures+=result.failures??0;

@@ -3,7 +3,7 @@ import {hasRole} from '../lib/access.ts';
 export const DeliveryOperations:CollectionConfig={
  slug:'delivery-operations',
  labels:{singular:'Delivery operations',plural:'Delivery operations'},
- admin:{useAsTitle:'key',defaultColumns:['key','lastOutcome','lastCompletedAt','lastSuccessAt'],description:'Scheduler health and queue counts only. Provider acceptance does not prove inbox receipt. A missing success for 15 minutes requires investigation.'},
+ admin:{useAsTitle:'key',defaultColumns:['key','lastOutcome','lastCompletedAt','lastSuccessAt'],description:'Quiet gaps between successful runs are expected with event-triggered delivery. Customer intake checks actual worker health when needed. Investigate delivery failures or a growing backlog. Provider acceptance does not prove inbox receipt.'},
  access:{create:()=>false,read:({req})=>hasRole(req.user,['owner']),update:()=>false,delete:()=>false},
  fields:[
   {name:'key',type:'text',required:true,unique:true},

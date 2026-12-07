@@ -104,6 +104,24 @@ test('worker overlap rechecks the leased drain and caps recovery batches',async(
  assert.equal(calls,DELIVERY_FOLLOW_UP_BATCH_LIMIT);
 });
 
+test('scheduled cleanup remains due after overlap and stops after the first completed fallback batch',async()=>{
+ const modes=[];
+ const outcomes=[
+  {outcome:'overlap'},
+  {outcome:'overlap'},
+  {outcome:'complete',nextAttemptAt:'2026-12-07T10:00:00.000Z'},
+  {outcome:'complete',nextAttemptAt:null},
+ ];
+ const waits=[];
+ const result=await runEventDelivery(async mode=>{
+  modes.push(mode);
+  return outcomes.shift();
+ },{run:async(_id,fn)=>fn(),sleepUntil:async(_id,at)=>{waits.push(at);}},true);
+ assert.equal(result.outcome,'complete');
+ assert.deepEqual(modes,['fallback','fallback','fallback','event']);
+ assert.equal(waits.length,3);
+});
+
 test('scheduler cannot run on a preview or without its signing key, even with development override',async()=>{
  for(const settings of [{...env,VERCEL_ENV:'preview'},{...env,INNGEST_SIGNING_KEY:''},{...env,DELIVERY_OPERATIONS_ENABLED:'false'},{...env,CMS_ENABLED:'false'}]){
   const handlers=createDeliveryScheduler({...settings,INNGEST_DEV:'1'},async()=>{assert.fail('Disabled scheduler reached the database');});
