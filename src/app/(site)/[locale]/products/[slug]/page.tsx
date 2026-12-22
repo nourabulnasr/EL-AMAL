@@ -15,6 +15,9 @@ import {industries} from '@/content/product-options';
 import {getIndustryUseNote} from '@/lib/product-industries';
 import '@/components/product-detail.css';
 
+// Generate on the first visit, then reuse the public page until revalidation.
+export function generateStaticParams(){return [];}
+
 export async function generateMetadata({params}:{params:Promise<{locale:string;slug:string}>}){
  const {products}=await loadCatalogue();
  const {locale,slug}=await params;

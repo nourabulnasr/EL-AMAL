@@ -46,7 +46,19 @@ try{
  assert.equal((await columns()).rowCount,4,'Run the current migrations before this regression');
  const db=(payload.db as unknown as Pick<PostgresAdapter,'drizzle'>).drizzle;
  const migrationContext={db,payload,req:await createLocalReq({},payload)};
- const plain={id:'regression-plain',model:'LEGACY-TEST',category:'pressure',name:{en:'Legacy fixture',ar:'منتج اختبار قديم'},description:{en:'Disposable fixture',ar:'منتج اختبار مؤقت'}};
+ // Admission now locks real published CMS rows. Persist fixtures in this owned
+ // schema instead of passing invented IDs that bypass the publication boundary.
+ const owner=await payload.create({collection:'staff',overrideAccess:true,data:{email:'connection-owner-'+randomUUID()+'@example.invalid',password:randomBytes(24).toString('hex'),role:'owner'}});
+ const category=await payload.create({collection:'categories',overrideAccess:true,data:{key:'pressure',name:{en:'Pressure fixtures',ar:'اختبارات الضغط'},description:{en:'Disposable fixtures',ar:'اختبارات مؤقتة'}}});
+ const publish=async(value:Catalogue['products'][number])=>{
+  const doc=await payload.create({collection:'products',overrideAccess:true,user:{...owner,collection:'staff'},data:{
+   externalId:randomUUID(),model:value.model,category:category.id,name:value.name,description:value.description,
+   sourceRef:'Isolated connection regression',reviewedBy:owner.id,reviewedAt:new Date().toISOString(),rightsConfirmed:true,_status:'published',
+   ...(value.details?{catalogueDetails:JSON.parse(JSON.stringify(value.details))}:{}),
+  }});
+  return {...value,id:`cms-${doc.id}`};
+ };
+ const plain=await publish({id:'regression-plain',model:'LEGACY-TEST',category:'pressure',name:{en:'Legacy fixture',ar:'منتج اختبار قديم'},description:{en:'Disposable fixture',ar:'منتج اختبار مؤقت'}});
  const catalogue:Catalogue={source:'cms',categories:[],products:[plain]};
  const contact={name:'Connection regression',email:'connection@example.invalid',company:'Disposable test',notes:'PRIVATE CONTACT NOTES'};
  const legacyInput={requestKey:randomUUID(),locale:'en',contact,lines:[{productId:plain.id,quantity:3}]};
@@ -73,7 +85,7 @@ try{
   {id:'bottom-connection',name:{en:'Bottom connection',ar:'توصيل سفلي'},model:'111.10'},
   {id:'back-connection',name:{en:'Back connection',ar:'توصيل خلفي'},model:'111.12'},
  ]});assert.ok(details);
- const product={...plain,id:'regression-option',model:'111.10 / 111.12',details};
+ const product=await publish({...plain,id:'regression-option',model:'111.10 / 111.12',details});
  const reviewed:Catalogue={...catalogue,products:[plain,product]};
  const optionInput={requestKey:randomUUID(),locale:'ar',contact,lines:[
   {productId:product.id,quantity:1,optionId:'bottom-connection',optionNameEn:'FORGED',optionModel:'999'},
@@ -104,7 +116,6 @@ try{
  assert.equal((await deliverNextNotification(payload,capture)).outcome,'empty');assert.equal(messages.length,0);
  const proof=await issueVerification(payload,record.reference,'cms');assert.ok(proof);
  assert.equal((await confirmVerification(payload,proof))?.mode,'customer');
- const owner=await payload.create({collection:'staff',overrideAccess:true,data:{email:'connection-owner-'+randomUUID()+'@example.invalid',password:randomBytes(24).toString('hex'),role:'owner'}});
  const allocation=await readInventory(payload,{...owner,collection:'staff'},new URL('https://example.invalid/api/staff/inventory'));
  const allocationItems=allocation.enquiries.find(enquiry=>enquiry.id===record.id)?.items;
  assert.equal(allocationItems?.length,2,'Verified connections remain separately selectable in staff allocation');
@@ -133,7 +144,7 @@ try{
  assert.match(messages[2].text,/Quantity:/);
 
  stage='configured instrument sizes, scales and threads persist through PostgreSQL, staff and owner message';
- const configured={...product,id:'regression-configured',model:'232.50, 233.50',details:{...details,options:undefined,specifications:[{label:{en:'Nominal size',ar:'المقاس الاسمي'},value:{en:'63, 100, 160 mm',ar:'63، 100، 160 مم'}}]}};
+ const configured=await publish({...product,id:'regression-configured',model:'232.50, 233.50',details:{...details,options:undefined,specifications:[{label:{en:'Nominal size',ar:'المقاس الاسمي'},value:{en:'63, 100, 160 mm',ar:'63، 100، 160 مم'}}]}});
  const configuredCatalogue={...reviewed,products:[configured]};
  const configurationInput={requestKey:randomUUID(),locale:'ar',contact,lines:[
   {productId:configured.id,quantity:3,configuration:{model:'232.50',size:'100',scale:'bar:0:10',thread:'g-half'}},

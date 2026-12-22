@@ -1,7 +1,6 @@
 import 'server-only';
 import {cache} from 'react';
 import {unstable_cache} from 'next/cache';
-import {connection} from 'next/server';
 import {products,categories} from '@/content/catalogue';
 import {publicCatalogueTag} from './catalogue-cache';
 import {cmsEnabled} from './cms-runtime';
@@ -31,11 +30,11 @@ export async function loadFreshCatalogue():Promise<Catalogue>{
 
 export const loadCatalogue=cache(async ():Promise<Catalogue>=>{
  if(catalogueSource(process.env.CATALOGUE_SOURCE)==='demo')return {source:'demo',products,categories};
- await connection();
  if(!cmsEnabled())throw new Error('CMS catalogue requires configured CMS access');
  const tag=publicCatalogueTag();
- // A new key at each wall-clock boundary prevents serving the previous bucket
- // while Next refreshes. Direct writes and in-flight fills can age out here.
- const bucket=Math.floor(Date.now()/60_000);
- return unstable_cache(readPublishedCatalogue,[tag,String(bucket)],{tags:[tag],revalidate:60})();
+ // A cold render reads a new snapshot at each fifteen-minute boundary.
+ // Rendered ISR pages can serve stale content while regenerating; normal CMS
+ // commits expire both layers. RFQ admission never uses this display cache.
+ const bucket=Math.floor(Date.now()/900_000);
+ return unstable_cache(readPublishedCatalogue,[tag,String(bucket)],{tags:[tag],revalidate:900})();
 });

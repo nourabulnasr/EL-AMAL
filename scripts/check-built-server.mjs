@@ -1,5 +1,6 @@
 import {spawn} from 'node:child_process';
 import assert from 'node:assert/strict';
+import {randomUUID,randomBytes} from 'node:crypto';
 import {setTimeout as delay} from 'node:timers/promises';
 
 // Run only against the disposable CI database, never the hosted application.
@@ -7,6 +8,7 @@ if(process.env.CI!=='true'||!process.env.DATABASE_URL?.startsWith('postgresql://
 const origin='http://127.0.0.1:3107';
 const server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3107'],{stdio:['ignore','pipe','pipe'],windowsHide:true});
 let log='';
+let fixturePayload;
 server.stdout.on('data',chunk=>{log=(log+chunk).slice(-10000);});
 server.stderr.on('data',chunk=>{log=(log+chunk).slice(-10000);});
 try{
@@ -45,5 +47,45 @@ try{
   assert.equal(response.status,503,'Unconfigured quotation intake stays unavailable');
  }
  console.log('Bilingual quotation entry and inactive upload/control runtime guards succeeded.');
+ // Exercise the real framework caches, not mocked revalidation calls. This
+ // process is hard-gated above to the disposable local CI database.
+ const {getPayload}=await import('payload');
+ fixturePayload=await getPayload({config:(await import('../src/payload.config.ts')).default});
+ const email=`cache-${randomUUID()}@example.invalid`,password=randomBytes(24).toString('hex');
+ await fixturePayload.create({collection:'staff',overrideAccess:true,data:{email,password,role:'owner'}});
+ const {token}=await fixturePayload.login({collection:'staff',data:{email,password}});
+ assert.ok(token,'Synthetic owner session created');
+ const mutate=async(method,path,data)=>{
+  const response=await fetch(origin+path,{method,headers:{Origin:process.env.SITE_URL,'Content-Type':'application/json',Cookie:`payload-token=${token}`},body:JSON.stringify(data),signal:AbortSignal.timeout(20000)});
+  assert.equal(response.status,method==='POST'?201:200,'Authenticated synthetic CMS mutation');
+  return (await response.json()).doc;
+ };
+ const text={en:'Disposable cache fixture',ar:'اختبار تخزين مؤقت'};
+ const category=await mutate('POST','/api/categories',{key:`cache-${randomUUID()}`,name:text,description:text});
+ const marker=`CACHE-${randomUUID()}`;
+ const product=await mutate('POST','/api/products',{externalId:randomUUID(),model:marker,category:category.id,name:text,description:text,sourceRef:'Disposable CI framework regression',reviewedBy:(await fixturePayload.find({collection:'staff',overrideAccess:true,where:{email:{equals:email}}})).docs[0].id,reviewedAt:new Date().toISOString(),rightsConfirmed:true,_status:'published'});
+ for(const locale of ['en','ar']){
+  const path=`/${locale}/products/cms-${product.id}`;
+  for(let visit=0;visit<2;visit++){
+   const response=await fetch(origin+path,{signal:AbortSignal.timeout(20000)});
+   assert.equal(response.status,200,'Published synthetic detail renders');
+   assert.ok((await response.text()).includes(marker),'Public cached page has fixture model');
+   assert.doesNotMatch(response.headers.get('cache-control')??'',/private|no-store/i,'Public product is cacheable');
+   if(visit)assert.equal(response.headers.get('x-nextjs-cache'),'HIT','Repeated product uses actual ISR cache');
+  }
+ }
+ await mutate('PATCH',`/api/products/${product.id}`,{_status:'draft'});
+ for(const locale of ['en','ar']){
+  const response=await fetch(`${origin}/${locale}/products/cms-${product.id}`,{signal:AbortSignal.timeout(20000)});
+  assert.equal(response.status,404,'CMS withdrawal invalidates the real rendered page');
+  assert.ok(!(await response.text()).includes(marker),'Withdrawn product is absent from refreshed public shell');
+  for(const page of ['quote','rfq','verify']){
+   const privatePage=await fetch(`${origin}/${locale}/${page}`,{signal:AbortSignal.timeout(20000)});
+   assert.equal(privatePage.status,200,'Customer workflow still renders successfully');
+   await privatePage.text();
+   assert.match(privatePage.headers.get('cache-control')??'',/private|no-store/i,'Customer workflow stays uncached');
+  }
+ }
+ console.log('Actual bilingual ISR reuse, authenticated CMS withdrawal invalidation and customer no-store boundaries succeeded.');
 }catch(error){console.error(log);throw error;}
-finally{server.kill('SIGTERM');}
+finally{server.kill('SIGTERM');await fixturePayload?.destroy();}

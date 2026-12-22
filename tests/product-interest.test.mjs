@@ -85,3 +85,15 @@ test('invalid batches avoid database quota and auth while valid batches and star
   assert.deepEqual(checks,['quota','staff','quota','staff']);
   assert.equal(saved.length,1);
 });
+
+test('malformed analytics starts are rejected before any database quota or staff lookup',async()=>{
+ const checks=[];
+ const {handler,req}=setup({allow:async()=>{checks.push('quota');return true;},isStaff:async()=>{checks.push('staff');return false;}});
+ for(const body of [
+  {action:'start',device:'desktop'},
+  {action:'start',device:'desktop',consent:false},
+  {action:'start',device:'unknown',consent:true},
+  {action:'start',device:'desktop',consent:true,extra:'untrusted'},
+ ])assert.equal((await handler(req(body))).status,400);
+ assert.deepEqual(checks,[]);
+});

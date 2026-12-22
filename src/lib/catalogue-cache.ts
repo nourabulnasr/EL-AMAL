@@ -1,6 +1,6 @@
 import 'server-only';
 import {createHash} from 'node:crypto';
-import {revalidateTag} from 'next/cache';
+import {revalidatePath,revalidateTag} from 'next/cache';
 
 export function publicCatalogueTag(){
  const namespace=createHash('sha256').update(JSON.stringify([
@@ -19,4 +19,8 @@ export async function invalidateCatalogueAfterMutation(method:string,slug:string
   if(!Array.isArray(result?.docs)||!result.docs.length||!Array.isArray(result?.errors)||!result.errors.length)return;
  }
  revalidateTag(publicCatalogueTag(),{expire:0});
+ // The public shell includes the basket's catalogue on every page. Invalidate
+ // rendered pages too; private staff/API responses remain uncached.
+ revalidatePath('/(site)/[locale]','layout');
+ revalidatePath('/sitemap.xml');
 }

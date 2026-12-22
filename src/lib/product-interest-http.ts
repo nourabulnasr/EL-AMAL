@@ -18,6 +18,7 @@ export function interestHandler(deps:Dependencies){return async(request:Request)
     const raw=request.headers.get('cookie')?.split(';').map(part=>part.trim()).find(part=>part.startsWith(`${INTEREST_COOKIE}=`))?.slice(INTEREST_COOKIE.length+1);
     const existing=readInterestSession(raw,settings.secret,now);
     const starting=input?.action==='start';
+    if(starting&&(Object.keys(input).sort().join()!=='action,consent,device'||input.consent!==true||!['mobile','desktop'].includes(input.device)))throw new DemandError('Consent is required.');
     if(!starting&&!existing)return json({error:'Start a consenting measurement session.'},401);
     const events=starting?undefined:parseInterestEvents(input);
     if(!await deps.allow(request.headers))return json({error:'Try later.'},429);
@@ -26,7 +27,6 @@ export function interestHandler(deps:Dependencies){return async(request:Request)
       await deps.save(existing,events);
       return json({accepted:true},202);
     }
-    if(Object.keys(input).sort().join()!=='action,consent,device'||input.consent!==true||!['mobile','desktop'].includes(input.device))throw new DemandError('Consent is required.');
     const token=existing?raw!:createInterestSession(settings.secret,input.device,now);
     const session=existing??readInterestSession(token,settings.secret,now)!;
     return json({active:true,expiresAt:session.issued+1800000},200,cookie(token,Math.ceil((session.issued+1800000-now)/1000)));

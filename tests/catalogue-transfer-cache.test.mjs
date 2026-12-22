@@ -19,7 +19,7 @@ function fixture(){
  const product={id:7,model:'P7',category:3,name:text,description:text,_status:'published',sourceRef:'PRIVATE',reviewedBy:1,reviewedAt:'2026-09-19',rightsConfirmed:true};
  const state={products:[product,{...product,id:8,_status:'draft'},{...product,id:9,rightsConfirmed:false}],categories:[{id:3,key:'pressure',name:text,description:text}],fail:false,reads:0,initializations:0,now:60_000,enabled:true};
  const env={CATALOGUE_SOURCE:'cms',DATABASE_URL:'postgres://test-only',VERCEL_GIT_COMMIT_SHA:'test-release'};
- const stored=new Map(),invalidations=[];
+ const stored=new Map(),invalidations=[],pathInvalidations=[];
  const payload={find:async options=>{
   assert.equal(options.depth,0);
   assert.equal(options.overrideAccess,true);
@@ -45,6 +45,7 @@ function fixture(){
    invalidations.push(tag);
    for(const [key,entry] of stored)if(entry.tags.includes(tag))stored.delete(key);
   },
+ revalidatePath:(...args)=>pathInvalidations.push(args),
  };
  const rest=()=>async()=>state.mutate();
  const modules={
@@ -68,7 +69,7 @@ function fixture(){
  const {loadCatalogue,loadFreshCatalogue}=loader;
  const route=evaluate('../src/app/(payload)/api/[...slug]/route.ts');
  const dispatch=(method,slug)=>route[method](new Request('https://example.test/api/'+slug.join('/'),{method}),{params:Promise.resolve({slug})});
- return {state,env,stored,invalidations,load:loadCatalogue,fresh:loadFreshCatalogue,dispatch,evaluate,modules};
+ return {state,env,stored,invalidations,pathInvalidations,load:loadCatalogue,fresh:loadFreshCatalogue,dispatch,evaluate,modules};
 }
 
 test('warm public requests perform zero Payload initialization or database queries',async()=>{
@@ -87,14 +88,27 @@ test('warm public requests perform zero Payload initialization or database queri
  assert.equal(f.state.reads,6);
 });
 
+test('ordinary public browsing across minute boundaries reuses one fifteen-minute snapshot',async()=>{
+ const f=fixture();
+ await f.load();
+ for(let minute=2;minute<=14;minute++){
+  f.state.now=minute*60_000;
+  await f.load();
+ }
+ assert.equal(f.state.reads,2,'No catalogue queries merely because a minute passed');
+ f.state.now=900_000;
+ await f.load();
+ assert.equal(f.state.reads,4,'The safety refresh still reads the authoritative catalogue');
+});
+
 test('a direct withdrawal remains within the current public bucket while a fresh read sees it immediately',async()=>{
  const f=fixture();
  await f.load();
  f.state.products[0]._status='draft';
- f.state.now=119_999;
+ f.state.now=899_999;
  assert.equal((await f.load()).products.length,1);
  assert.equal((await f.fresh()).products.length,0);
- f.state.now=120_000;
+ f.state.now=900_000;
  assert.equal((await f.load()).products.length,0);
 });
 
@@ -102,7 +116,7 @@ test('a failed new bucket and a failed authoritative read surface the error',asy
  const f=fixture();
  await f.load();
  f.state.fail=true;
- f.state.now+=60_000;
+ f.state.now+=900_000;
  await assert.rejects(f.load(),/database unavailable/);
  await assert.rejects(f.fresh(),/database unavailable/);
  f.state.fail=false;
@@ -136,12 +150,14 @@ test('REST mutations invalidate only after commit, including duplicate and resto
   };
   const response=f.dispatch(method,slug);
   await entered.wait;
+  assert.equal(f.pathInvalidations.length,f.invalidations.length*2,'No rendered page invalidation before commit');
   assert.equal((await f.load()).products[0].model,before);
   commit.release();
   assert.equal((await response).status,200);
   assert.equal((await f.load()).products[0].model,before+'x');
  }
  assert.equal(f.invalidations.length,6);
+ assert.deepEqual(f.pathInvalidations,Array.from({length:6},()=>[['/(site)/[locale]','layout'],['/sitemap.xml']]).flat());
 });
 
 test('partial bulk success invalidates and preserves the Payload error response',async()=>{
@@ -173,6 +189,7 @@ test('forbidden, unauthorized, entirely failed and read-only REST responses reta
  await f.load();
  assert.equal(f.state.reads,2);
  assert.deepEqual(f.invalidations,[]);
+ assert.deepEqual(f.pathInvalidations,[]);
 });
 
 test('an in-flight fill can retain the pre-commit projection only in its original bucket',async()=>{
@@ -195,7 +212,7 @@ test('an in-flight fill can retain the pre-commit projection only in its origina
  finish.release();
  assert.equal((await fill).products.length,1);
  assert.equal((await f.load()).products.length,1);
- f.state.now+=60_000;
+ f.state.now+=900_000;
  assert.equal((await f.load()).products.length,0);
 });
 
