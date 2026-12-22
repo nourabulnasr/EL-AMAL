@@ -1,0 +1,386 @@
+EL AMAL  |  Client costs and marketing plan
+1
+EL AMAL / CLIENT BUDGET / 22 DECEMBER 2026
+Website costs and marketing budget
+Prepared by Nour Abulnasr for EL AMAL. This document explains what the business pays, who receives each
+payment, how advertising should start, and what is required before increasing spend.
+The recommended decision
+Start with the already approved EGP 100 per day on Google Search. For a full month at an unchanged
+budget, plan for EGP 3,040 in advertising, or EGP 3,465.60 if Google applies 14% Egyptian VAT. Keep
+Facebook, Instagram and YouTube paid campaigns off during the first test. [1, 2]
+Expense
+Starting monthly budget
+Google Search advertising
+EGP 3,040 before applicable tax
+Google advertising with 14% VAT example
+EGP 3,465.60
+Commercial website hosting plus database
+USD 35-45 planning allowance
+Optional combined marketing services reserve
+EGP 3,000-6,000; obtain a fixed quote
+Domain renewal
+Approximately USD 20.18 yearly at current public list price;
+confirm the account renewal price
+Working monthly budget with the optional service reserve: EGP 6,465.60-9,465.60 plus USD 35-45, before
+other applicable service taxes, bank charges and annual domain renewal. If marketing services are already
+included in the existing contract, remove that reserve. It is not an agreed fee or an invoice.
+The USD hosting allowance assumes choosing Vercel Pro at USD 20 per month for one paid seat, plus a USD
+15-25 database reserve. Neither that upgrade nor the larger advertising options in this report has been
+purchased. Actual usage can exceed the reserve. [3, 4]
+The outcome we should buy
+The priority is qualified quotation requests from industrial buyers: engineers, maintenance teams,
+purchasing departments and distributors. Large viewing figures are useful only when they help generate
+profitable business. No provider or media buyer can guarantee millions of genuinely interested people,
+enquiries or sales.
+
+
+EL AMAL  |  Client costs and marketing plan
+2
+EL AMAL / CLIENT BUDGET / 22 DECEMBER 2026
+Website expenses and who receives them
+Item
+Payment and purpose
+Current position
+Vercel hosting
+USD 20/month Pro starting price for one paid
+developer seat, plus billable usage and taxes.
+Serves the website.
+Last verified plan was Hobby at USD 0. Choose
+a commercial arrangement; Pro is proposed,
+not activated.
+Neon database
+Launch: USD 0.106 per CU-hour and USD 0.35
+per GB-month storage. Saves products,
+enquiries and staff records.
+USD 9.91 December accrual verified before the
+22 December release. This is not a full-month
+final invoice.
+Namecheap
+domain
+Annual renewal of al-amaleg.com. Public .com
+list: USD 19.98 plus USD 0.20 ICANN fee, before
+tax.
+Already purchased. Pay renewal when due; the
+account invoice is authoritative.
+Resend
+transactional
+email
+Free tier: up to 3,000 emails/month and
+100/day. Counts messages, not customers.
+Last verified account was free. Plan USD 0
+within allowance; monitor usage before
+scaling.
+Inngest delivery
+worker
+Free tier: 50,000 executions/month. A run and
+each step can consume executions.
+USD 0 allowance if on Free and within limits.
+Confirm the current account plan; no new paid
+upgrade approved.
+SSL and DNS
+Standard HTTPS and DNS are part of the existing
+arrangement.
+No separate SSL or premium DNS purchase
+proposed.
+Monitoring and
+backups
+Outage alerts, recovery tests and retention need
+an operating policy.
+External monitoring remains deferred. No
+additional subscription included; approve any
+paid option separately.
+Sources: provider pricing [3-7]. All USD amounts exclude applicable tax and card currency-conversion costs. Do not assume that a
+USD 20 hosting fee includes Neon, a domain or advertising. Extra paid seats can add hosting costs. Vercel describes Hobby as
+personal and non-commercial; the client must approve a suitable commercial hosting choice. [3]
+Why the previous database bill was about USD 19
+The verified USD 19.23 invoice paid on 3 December covered November database usage. Neon was collected
+through Vercel Marketplace; these are not two copies of that same charge. Compute is the main cost: 0.25
+CU running all day for 30 days costs about USD 19.08 before storage. The site can be small while frequent
+requests keep compute awake. [4]
+
+
+EL AMAL  |  Client costs and marketing plan
+3
+EL AMAL / CLIENT BUDGET / 22 DECEMBER 2026
+What we fixed and what costs can grow
+Cost reductions now live
+• Public home and information pages are prerendered. Product pages can be reused from the CDN cache
+rather than rebuilt for every visit.
+• Public catalogue data is shared for 15-minute intervals rather than being fetched again at every minute
+boundary. Normal admin product/category edits invalidate the relevant caches.
+• Delivery uses events with a recovery schedule, instead of frequent idle polling. Malformed analytics
+requests are rejected before database-backed work.
+• Customer quotation and verification pages remain private and uncached. RFQ acceptance checks current
+product records; cached display data cannot authorize a withdrawn product.
+Verification completed: 316 tests, database regressions, production build, bilingual cache reuse and
+product-withdrawal checks. Known dependency advisories were addressed. This is not a promise of zero
+security risk or a particular future bill.
+What paid advertising can increase
+An ad impression on Google, Facebook or YouTube does not itself request a website page. Clicks and
+landing-page loads do. More genuine visitors can increase website delivery, dynamic searches, consented
+analytics, file uploads, emails and database writes. Some of those useful operations keep the database
+active even when public page caching is working.
+A USD 15-25 monthly database reserve is a planning buffer for the initial campaign, not a cap or a forecast.
+The first 48-72 hours after the release should be compared with the prior usage rate, then checked
+alongside traffic and leads. Never remove access controls, delivery reliability or useful lead records merely
+to reduce a bill.
+Recommended operating controls
+• Review provider usage weekly and daily during the first campaign week. Keep a ledger separating accrued
+usage, issued invoices and paid invoices.
+• Set practical alerts in each provider. The existing Neon USD 5 notification threshold is an alert, not a
+spending stop. Do not rely on it as a cap.
+• Before choosing a hard stop, agree which services may pause. A database or hosting stop can prevent
+customers from sending RFQs.
+• Review additional paid email, storage, backup or malware-scanning capacity before increasing traffic. No
+allowance here silently authorizes new subscriptions.
+
+
+EL AMAL  |  Client costs and marketing plan
+4
+EL AMAL / CLIENT BUDGET / 22 DECEMBER 2026
+Advertising budgets and media buying
+Media spend is paid to Google or Meta. Media buying is the work of setting up, measuring and improving
+campaigns. Creative production is the work of making videos, photographs and adverts. These are separate
+costs; a platform advertising payment does not hire a media buyer.
+Plan
+Google / Meta / YouTube
+Media total monthly
+Controlled pilot Recommended
+now
+EGP 3,040 / 0 / 0
+EGP 3,040
+Lead generation expansion
+Optional after validation
+EGP 8,000 / 4,000 / 0
+EGP 12,000
+Broader growth Optional after
+profitable results
+EGP 15,000 / 10,000 / 5,000
+EGP 30,000
+Only the pilot has prior budget approval. The other plans are planning scenarios, not instructions to spend.
+All figures are media budgets before applicable tax. Google settings must respect the combined Google
+budget across campaigns; do not set EGP 100/day on each separate campaign.
+What the complete pilot costs
+Component
+Monthly amount
+Google media with a 14% VAT example
+EGP 3,465.60
+Optional services reserve covering media buying, basic creative and
+maintenance
+EGP 3,000-6,000
+Illustrative pilot total with that services reserve
+EGP 6,465.60-9,465.60 + USD 35-45 website
+reserve
+The services reserve is our planning recommendation, not a market-rate benchmark, a fixed quote or an
+outstanding payment. Nour and the client must agree deliverables, whether any work is already covered,
+and the fixed fee in writing. On-location filming, travel, voice talent, specialist 3D assets, translation, new
+features and paid SEO tools are excluded unless quoted.
+For expansion, the Google portion would be EGP 9,120 with a 14% VAT example; add Meta EGP 4,000 plus
+its applicable tax, website costs and separately agreed services. For broader growth, Google plus YouTube
+EGP 20,000 becomes EGP 22,800 with that tax example; add Meta EGP 10,000 plus its tax and the other
+costs.
+For most Google campaigns, an unchanged EGP 100 average daily budget can spend up to EGP 200 on a day, with a full-month
+charging limit of EGP 3,040. Taxes are additional. Budget changes and partial months affect pacing. Confirm the billing profile and
+tax treatment with the accountant; Google lists 14% Egyptian VAT unless the required valid tax information is provided. [1, 2]
+
+
+EL AMAL  |  Client costs and marketing plan
+5
+EL AMAL / CLIENT BUDGET / 22 DECEMBER 2026
+How we reach relevant buyers
+Start with people actively looking
+Use Google Search first, in Arabic and English, with tightly grouped product needs: WIKA pressure gauges,
+industrial thermometers, pressure transmitters, valves/manifolds and replacement instruments. Examples
+for research include “WIKA pressure gauge Egypt”, “232.50 pressure gauge” and “industrial thermometer
+supplier Egypt”. Validate volume and bids in Keyword Planner; examples are not a forecast. [8]
+Send each ad to its relevant category or product page. Use supported models and actual specifications.
+Match the language of the ad and page. Prioritize Egypt initially and confirm serviceable locations,
+availability and lead times before advertising wider markets. WIKA affiliation claims must match the
+relationship the business can substantiate.
+Keep unsuitable traffic out
+Begin with focused exact/phrase terms and review actual search terms. Add negatives when evidence
+supports them, such as jobs, training, free downloads, household thermometers or car tyre gauges if they
+are irrelevant. Preserve product datasheet searches when they indicate useful industrial research. Focus
+location settings on people actually in the served locations, and inspect the available network settings
+before launch.
+Build trust with useful creative
+Produce real-product demonstrations: choosing a pressure range, matching a process connection, selecting
+a dial size, and when a valve or diaphragm seal is relevant. Show real stock and the team where consent and
+rights permit. A practical starter content brief is two short product videos and four product/application
+visuals per month, repurposed into Arabic and English. Quote that work before commissioning it.
+Add other channels only after measurement
+• Meta: test industrial application content and lead quality. Interest targeting is an approximation, not proof
+that every viewer works in purchasing.
+• YouTube: use technical demonstrations for awareness once there is enough creative and a separate
+budget. Do not optimize the core RFQ campaign merely for cheap views.
+• Remarketing: use only eligible, appropriately consented audiences that satisfy platform requirements.
+Very small audiences may not deliver. Do not upload the private RFQ database without a separate
+lawful-data-use review.
+• LinkedIn: an optional later test for job-role targeting. No LinkedIn budget is included in these plans.
+
+
+EL AMAL  |  Client costs and marketing plan
+6
+EL AMAL / CLIENT BUDGET / 22 DECEMBER 2026
+What millions of views would mean
+There is no responsible fixed price for one million interested customers. Egypt has a narrower industrial
+purchasing audience than a general consumer market. Repeated impressions on a limited audience can
+increase frequency without adding new buyers. Broadening targeting to chase a viewing total can reduce
+commercial relevance.
+Measurement
+What it actually tells us
+Impressions
+Times an ad was displayed, including repeat displays to the same person.
+Video views
+Platform-defined viewing events. Definitions differ; not automatically completed views or
+purchase interest.
+Reach
+Estimated unique people reached within the platform and reporting scope; do not sum
+platforms as deduplicated people.
+Qualified RFQ
+A relevant business request with valid contact details, useful specifications and a real
+purchasing need.
+Illustrative arithmetic for awareness only
+CPM means media cost per 1,000 impressions. The values below are hypothetical sensitivity examples, not
+measured Egyptian benchmarks or account forecasts. They exclude tax, content, management and website
+costs.
+Hypothetical CPM
+1 million impressions
+2 million impressions
+EGP 25
+EGP 25,000
+EGP 50,000
+EGP 75
+EGP 75,000
+EGP 150,000
+EGP 150
+EGP 150,000
+EGP 300,000
+Formula: budget = impressions / 1,000 × CPM. At a frequency of three, one million impressions would
+correspond to approximately 333,333 people within that measurement scope, not one million people. None
+of this establishes buyer interest, video completion or enquiries.
+Use forecasts before buying scale
+Obtain Egypt-specific Keyword Planner forecasts for Search and platform estimates for any awareness test.
+Then replace estimates with observed CPC, CPM, lead quality and sales data. Search demand can limit
+delivery: more money does not create more relevant searches. Millions of impressions may be possible over
+time, but the budget, audience size, timescale and commercial value must be established first. [8, 9]
+
+
+EL AMAL  |  Client costs and marketing plan
+7
+EL AMAL / CLIENT BUDGET / 22 DECEMBER 2026
+Launch checks and the first ninety days
+Before any advertising payment is activated
+• Owner confirms the billing account, tax details, card and combined budget. Complete any Google
+advertiser verification and review the actual promotion terms. Use account invitations rather than sharing
+passwords.
+• Choose the commercial hosting arrangement. Confirm email/worker quotas, upload capacity, backup
+recovery and outage-response ownership for the pilot.
+• Run a labelled RFQ and existing-quotation upload acceptance test. Confirm customer verification, the
+owner email, selected model/range/size/connection, file access and the admin record. Do not count launch
+tests as leads.
+• Configure and verify advertising conversion IDs and consent behavior. Count a verified valid RFQ and a
+finalized existing-quotation upload once each. Form starts, product clicks and button taps are secondary
+engagement signals, not completed sales.
+• Owner reviews current availability, destination pages, contact details and both ad languages. Confirm
+there are no broken journeys, privacy issues or unsupported product claims.
+A practical ninety day sequence
+Period
+Work and decision
+Days 1-14
+Run the EGP 100/day pilot. Check delivery, irrelevant searches, conversions, inbox receipt, provider
+costs and invalid leads. Avoid judging a small B2B sample as a reliable long-term rate.
+Days 15-30
+Review search terms and actual lead quality with the owner. Improve ads and relevant pages. Set a
+cost-per-qualified-RFQ target using order margins and sales outcomes.
+Days 31-60
+Expand only if measurement and economics justify it. Test one additional channel or audience at a
+time with an explicitly approved budget.
+Days 61-90
+Review won sales, quote values and sales-cycle delays. Reallocate budget using qualified enquiries
+and gross profit, not impressions alone.
+Weekly reporting should show media spend and taxes, clicks, verified RFQs, qualified RFQs, cost per
+qualified RFQ, quotation value, won sales and gross profit when available. Product-click reports help
+merchandising; advertising CTR means ad clicks divided by ad impressions and comes from the ad platform.
+Illustrative economics: if a won order contributes EGP 2,000 gross profit and 10% of qualified RFQs become
+orders, the gross-profit break-even acquisition cost is EGP 200 per qualified RFQ before service costs. Set a
+lower target for a margin of safety. These are example inputs, not EL AMAL performance claims. An agreed
+owner response target of one business day is recommended.
+
+
+EL AMAL  |  Client costs and marketing plan
+8
+EL AMAL / CLIENT BUDGET / 22 DECEMBER 2026
+Payments approvals and source links
+The Google promotional credit
+The earlier offer displayed EGP 12,000 in potential credit. Treat it as conditional future advertising credit,
+not cash, an immediate free balance or a discount already earned. Open Google Ads → Billing → Promotions
+and record the exact eligible paid spend, start date, deadline, credit value and expiry. Google checks
+eligibility after requirements are met; offers can vary. [10]
+If this offer requires EGP 12,000 eligible spend within 60 days, EGP 100/day would produce only about EGP
+6,000 in 60 days. It would not qualify. Roughly EGP 200/day would be needed over 60 days, subject to actual
+eligible delivery and the offer terms. Do not raise spend simply to chase credit; obtain a separate approval.
+Tax, bank fees and service fees should not be assumed to count toward the offer.
+Who pays and where to go
+Responsible person
+Action
+Client / owner
+Google Ads: ads.google.com → Billing. Use the business payment profile and approve media
+budget and applicable tax. Meta, if later approved: business.facebook.com → Billing and
+payments.
+Client / owner
+Vercel: vercel.com → team settings → Billing. Neon: console.neon.tech → organization billing,
+or the Vercel Marketplace invoice if purchased there. Namecheap: namecheap.com → Domain
+List → Manage → renewal.
+Nour and client
+Agree a written services quote and deliverables. Confirm whether setup, content,
+management, maintenance and SEO work are already included, to prevent double payment.
+Nour / operator
+Complete launch checks, obtain forecasts, monitor results and costs, and request written
+approval before any larger budget or subscription. The client retains ownership and
+administrator access.
+SEO: Google does not charge for organic inclusion or ranking, and buying ads does not buy higher organic
+rankings. Search Console and Business Profile have no listing fee. Ongoing useful content, accurate company
+information, legitimate references and technical maintenance take work; their service fees must be agreed
+separately. No number-one ranking or fixed indexing date can be guaranteed. [11]
+Final approval requested: retain EGP 100/day for the pilot; choose commercial hosting; confirm taxes and
+promotion eligibility; and approve a fixed services quote if required. This report is a budget
+recommendation, not an invoice or authorization for new spend. Historical development fees, any
+outstanding invoices and optional paid tools remain governed by the existing contract.
+
+
+EL AMAL  |  Client costs and marketing plan
+9
+EL AMAL / CLIENT BUDGET / 22 DECEMBER 2026
+Official references
+Public prices and rules checked on 22 December 2026. Provider checkout, the account contract, actual usage and valid tax
+treatment control the final invoice. The project billing observations are dated snapshots, not a new audit of the client bank
+account.
+1 Google average daily budgets
+https://support.google.com/google-ads/answer/6385083?hl=en
+2 Google taxes by country including Egypt
+https://support.google.com/google-ads/answer/2375370?hl=en
+3 Vercel pricing and plan eligibility
+https://vercel.com/pricing
+4 Neon pricing and CU-hour explanation
+https://neon.com/pricing
+5 Namecheap domain prices and annual fees
+https://www.namecheap.com/domains/
+6 Resend transactional email pricing
+https://resend.com/pricing
+7 Inngest plans and execution allowances
+https://www.inngest.com/pricing
+8 Google Keyword Planner forecasts
+https://support.google.com/google-ads/answer/3022575?hl=en
+9 Meta advertising auction and budgets
+https://secure.facebook.com/business/goals/buy-facebook-ads
+10 Google promotional offers
+https://support.google.com/google-ads/answer/6388096?hl=en
+11 Google organic search ranking and advertising
+https://developers.google.com/search/help/site-position-in-search-faq
+Reading the numbers correctly
+EGP amounts are advertising budgets or explicitly labelled planning reserves. USD amounts are provider
+costs or reserves; conversion uses the actual bank rate and fees. Do not add an accrued monthly figure and
+the later invoice for that same period as separate costs. Free-tier allowances are finite and are not
+guarantees of uninterrupted high-volume service. Ads, email, website hosting and human services are
+separate expense categories.
