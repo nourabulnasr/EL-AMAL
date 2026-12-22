@@ -29,6 +29,36 @@ export async function completeDeliveryLease(payload:Payload,key:string,lease:str
  return !!updated.rowCount;
 }
 
+export async function completeMaintenanceLease(payload:Payload,lease:string,outcome:'maintenance'|'error'){
+ const result=await payload.db.pool.query(`UPDATE delivery_operations SET
+  lease_token=NULL,lease_expires_at=NULL,last_completed_at=now(),
+  last_success_at=CASE WHEN $2='maintenance' THEN now() ELSE last_success_at END,
+  last_outcome=$2,failures=CASE WHEN $2='error' THEN 1 ELSE 0 END,updated_at=now()
+  WHERE key='maintenance' AND lease_token=$1 AND lease_expires_at>now()`,[lease,outcome]);
+ return !!result.rowCount;
+}
+
+/** Earliest time either worker could claim a row, including a recoverable lease. */
+export async function nextDeliveryAttempt(payload:Payload):Promise<string|null>{
+ const result=await payload.db.pool.query(`SELECT GREATEST(now(),min(available_at)) AS "nextAttemptAt",count(*) AS pending FROM (
+  SELECT CASE WHEN q.status='processing' THEN q.lease_expires_at ELSE q.next_attempt_at END AS available_at,
+   q.expires_at-interval '30 seconds' AS deadline
+  FROM verification_emails q JOIN enquiries e ON e.id=q.enquiry_id
+  WHERE q.status IN ('pending','processing') AND q.attempts<5
+   AND e.source='cms' AND e.verification_status='unverified'
+  UNION ALL
+  SELECT CASE WHEN n.status='processing' THEN n.lease_expires_at ELSE n.next_attempt_at END,
+   n.created_at+interval '23 hours'
+  FROM notifications n JOIN enquiries e ON e.id=n.enquiry_id
+  WHERE n.status IN ('pending','processing') AND n.source='cms' AND n.attempts<5
+   AND e.source='cms' AND e.verification_status='verified' AND e.verified_at IS NOT NULL
+   AND (e.request_kind='products' OR e.quotation_submitted_at IS NOT NULL)
+ ) eligible WHERE deadline>GREATEST(now(),available_at) AND available_at IS NOT NULL`);
+ const row=result.rows[0];
+ if(Number(row?.pending)===0||!row?.nextAttemptAt)return null;
+ return new Date(row.nextAttemptAt).toISOString();
+}
+
 /** Per-table row caps; SKIP LOCKED preserves in-flight sends and concurrent renewals. */
 export async function maintainVerificationEmails(payload:Payload){
  const result=await payload.db.pool.query(`WITH candidates AS (

@@ -2,7 +2,7 @@
   "versions": {
     "zod": "4.6.6",
     "monaco-editor": "0.56.0",
-    "dompurify": "3.4.17",
+    "dompurify": "3.5.0",
     "deepmerge": "4.3.1"
   },
   "patches": [

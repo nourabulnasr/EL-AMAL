@@ -568,3 +568,11 @@ Published production-only cost fix on release branch `codex/reduce-idle-database
 
 Neon account access requires the existing Nour Google passkey. Per-project bill, auto-suspend, compute sizing, spending alerts and development database cost cannot yet be inspected. Google Ads client account918-712-7088 still at payment signup; no campaign activated. Current offer shown spendEGP12,000/getEGP12,000, spend by4Feb2027. Need human Neon authentication and client payment details/spend approval; conversions still require completion before launch. See docs/database-cost-review-2026-12-06.md for precise limits.
 
+
+## 22 December 2026 — live cost and security release
+
+Production now uses deployment dpl_PV1D7czyHzxqyqdgVX3WuNJcrLib, application commit 407154e. Public home/information pages prerender; product details use on-demand ISR; catalogue data reuses a 15-minute cache with normal CMS mutation invalidation. Live EN/AR product cache HIT confirmed. Quote/RFQ/verify stay private and dynamic; RFQ publication checks remain authoritative. Dependencies updated, zero known advisories in the checked lockfile. All 316 unit tests, PostgreSQL regressions, Node 22 production build and actual cache/withdrawal CI checks succeeded (run 51077484624).
+
+Reviewed cost fixes are now integrated into this working branch to prevent regression. The preexisting unapproved Payload dashboard remains a review-only change and was not part of this production deployment. Existing next-env.d.ts local edit was preserved.
+
+Latest verified December Neon accrual: $9.91 before this release. Future savings require a traffic-aware 48–72-hour comparison, not a guaranteed bill target. No ad launch, paid plan change or new customer email. See docs/database-cost-implementation-2026-12-07.md for full evidence and remaining decisions.

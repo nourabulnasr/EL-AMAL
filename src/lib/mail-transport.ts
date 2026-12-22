@@ -13,14 +13,14 @@ export function mailReadiness(env:Environment=process.env){
 }
 
 // Construction never makes network calls. Activation is deliberately explicit.
-export function notificationTransport(env:Environment=process.env,fetcher:typeof fetch=fetch):NotificationTransport|undefined {
+export function notificationTransport(env:Environment=process.env,fetcher:typeof fetch=fetch,timeoutMs=15000):NotificationTransport|undefined {
   if(!Object.values(mailReadiness(env)).every(Boolean))return;
   return {send:async message=>{
     try {
       if(message.from!==undefined&&!email(message.from))throw new Error('Invalid sender');
       if(message.replyTo!==undefined&&!email(message.replyTo))throw new Error('Invalid reply address');
       const response=await fetcher('https://api.resend.com/emails',{
-        method:'POST',redirect:'error',signal:AbortSignal.timeout(15000),
+        method:'POST',redirect:'error',signal:AbortSignal.timeout(timeoutMs),
         headers:{Authorization:`Bearer ${env.RESEND_API_KEY}`,'Content-Type':'application/json','Idempotency-Key':message.idempotencyKey},
         body:JSON.stringify({from:message.html?`EL AMAL <${message.from??env.MAIL_FROM}>`:message.from??env.MAIL_FROM,to:[message.to],subject:message.subject,text:message.text,html:message.html,reply_to:message.replyTo}),
       });

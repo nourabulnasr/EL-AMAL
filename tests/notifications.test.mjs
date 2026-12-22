@@ -19,7 +19,8 @@ test('without a sender the worker performs no database or delivery work',async()
  assert.deepEqual(await deliverNextNotification({}),{outcome:'disabled'});
 });
 test('retry delays back off and remain bounded',()=>{
- assert.equal(retryDelay(1),60);assert.equal(retryDelay(3),240);assert.equal(retryDelay(100),3600);
+ assert.deepEqual([1,2,3,4].map(retryDelay),[60,120,240,480]);
+ assert.equal(retryDelay(100),3600);
 });
 test('notification records cannot be forged or edited via staff APIs',()=>{
  for(const role of ['owner','sales','warehouse','catalogue-editor']){

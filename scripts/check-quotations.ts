@@ -52,7 +52,8 @@ try{
   await assert.rejects(finalizeQuotation(cms,draft.reference));
   const proof=await issueVerification(cms,draft.reference,'cms');assert.ok(proof);
   const confirmed=await confirmVerification(cms,proof);assert.equal(confirmed?.requestKind,'quotation');
-  assert.deepEqual(await confirmVerification(cms,proof),confirmed,'Original unexpired email proof recovers a lost confirmation response');
+  assert.equal(confirmed.newlyConfirmed,true);
+  assert.deepEqual(await confirmVerification(cms,proof),{...confirmed,newlyConfirmed:false},'Original unexpired email proof recovers a lost confirmation response without claiming a second confirmation');
   await assert.rejects(finalizeQuotation(cms,draft.reference),'An empty quotation cannot be submitted');
   const docRepeats=await Promise.all([saveQuotationFile(cms,document,secret),saveQuotationFile(cms,document,secret)]);
   assert.equal(docRepeats.filter(result=>result.repeated).length,1);

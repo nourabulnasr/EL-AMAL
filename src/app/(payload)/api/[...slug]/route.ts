@@ -1,6 +1,7 @@
 import {cmsEnabled} from '@/lib/cms-runtime';
 import {staffRecoveryHandler} from '@/lib/staff-recovery';
 import {allowRequest,requestLimitKey} from '@/lib/request-limits';
+import {invalidateCatalogueAfterMutation} from '@/lib/catalogue-cache';
 type Context = {params:Promise<{slug:string[]}>};
 export const dynamic = 'force-dynamic';
 async function dispatch(request:Request,context:Context) {
@@ -22,6 +23,9 @@ async function dispatch(request:Request,context:Context) {
   }
   const handlers={GET:routes.REST_GET,POST:routes.REST_POST,PATCH:routes.REST_PATCH,PUT:routes.REST_PUT,DELETE:routes.REST_DELETE,OPTIONS:routes.REST_OPTIONS};
   const handler=handlers[request.method as keyof typeof handlers];
-  return handler?handler(config)(request,context):new Response(null,{status:405});
+  if(!handler)return new Response(null,{status:405});
+  const response=await handler(config)(request,context);
+  await invalidateCatalogueAfterMutation(request.method,slug,response);
+  return response;
 }
 export {dispatch as GET,dispatch as POST,dispatch as PATCH,dispatch as PUT,dispatch as DELETE,dispatch as OPTIONS};

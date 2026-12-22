@@ -30,6 +30,7 @@ export async function submitCustomerEnquiry(
   raw: unknown,
   catalogue: Catalogue,
   settings: VerificationSettings,
+  refreshDeliveryHealth?:()=>Promise<{outcome:string}>,
 ) {
   validateVerificationSettings(settings);
   if (catalogue.source !== "cms")
@@ -40,7 +41,7 @@ export async function submitCustomerEnquiry(
   return submitEnquiry(payload, input, catalogue, settings, async () => {
     // submitEnquiry resolves committed request-key retries before this callback.
     // Refuse a new request before consuming its email allowance during an outage.
-    await assertFreshDeliveryHealth(statement=>payload.db.pool.query(statement));
+    await assertFreshDeliveryHealth(statement=>payload.db.pool.query(statement),undefined,refreshDeliveryHealth);
     await allowance(
       payload,
       input.contact.email,
@@ -77,5 +78,5 @@ export async function resendCustomerEnquiry(
     `resend:${reference}:${Math.floor(Date.now() / 60000)}`,
     settings.secret,
   );
-  await resendVerification(payload, reference, settings);
+  return resendVerification(payload, reference, settings);
 }

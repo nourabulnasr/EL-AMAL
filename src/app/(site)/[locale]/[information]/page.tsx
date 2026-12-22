@@ -10,6 +10,7 @@ import { WikaEvidence } from "@/components/wika-evidence";
 import { RevealText } from "@/components/reveal-text";
 import { AboutProductStory } from "@/components/about-product-story";
 type Props = { params: Promise<{ locale: string; information: string }> };
+export function generateStaticParams(){return Object.keys(informationPages).map(information=>({information}));}
 export async function generateMetadata({ params }: Props) {
   const { locale, information } = await params;
   if (!isLocale(locale) || !isInformationPage(information)) notFound();

@@ -77,17 +77,57 @@ test('scheduler exposes disabled or degraded operation as retryable unhealthy st
   assert.equal(response.status,503);
  }
 });
-test('a maintenance-only scheduler run succeeds without representing mail delivery readiness',async()=>{
- const {runDeliveryOperations}=await import('../src/lib/delivery-runner.ts');
- const payload={db:{pool:{query:async()=>({rows:[{id:1}],rowCount:1})}}};
+test('daily maintenance succeeds under a held mail lease without touching delivery health',async()=>{
+ const {runDeliveryMaintenance}=await import('../src/lib/delivery-runner.ts');
+ const mailHealth={key:'delivery',lease:'still-processing',outcome:'complete'};
+ let maintenanceLease;
+ const payload={db:{pool:{query:async(statement,params)=>{
+  if(statement.startsWith('INSERT INTO delivery_operations')){
+   if(params[0]===mailHealth.key)return {rowCount:0};
+   assert.equal(params[0],'maintenance');
+   maintenanceLease=params[1];
+  }else{
+   assert.ok(statement.includes("WHERE key='maintenance' AND lease_token=$1"));
+   assert.deepEqual(params,[maintenanceLease,'maintenance']);
+   assert.equal(statement.includes('verification_pending'),false);
+  }
+  return {rowCount:1};
+ }}}};
  let maintained=false;
- const handler=deliveryOperationsHandler({secret:()=>secret,enabled:()=>true,run:()=>runDeliveryOperations(payload,{secret,maintenance:async()=>{maintained=true;}})});
+ const handler=deliveryOperationsHandler({secret:()=>secret,enabled:()=>true,run:()=>runDeliveryMaintenance(payload,{
+  deadlineAt:Date.now()+40000,retentionEnabled:false,maintain:async options=>{
+   assert.equal(options.maxItems,25);
+   maintained=true;
+  },
+ })});
  const response=await handler(request());
  assert.equal(response.status,200);
  const result=await response.json();
  assert.equal(result.outcome,'maintenance');
- assert.equal(result.processed,0);assert.equal(result.accepted,0);assert.equal(maintained,true);
+ assert.equal(maintained,true);
  assert.equal(isDeliveryHealthFresh({lastOutcome:result.outcome,lastSuccessAt:new Date().toISOString()}),false);
+});
+test('an idle mail run checks both queues and keeps daily retention out of event processing',async()=>{
+ const {runDeliveryOperations}=await import('../src/lib/delivery-runner.ts');
+ const statements=[];
+ const payload={db:{pool:{query:async(statement,params)=>{
+  statements.push(statement);
+  if(statement.startsWith('INSERT INTO delivery_operations'))return {rowCount:1};
+  if(statement.startsWith('UPDATE verification_emails SET status=')||statement.startsWith('UPDATE notifications SET status='))return {rows:[]};
+  if(statement.includes('eligible WHERE')){
+   for(const condition of ["q.expires_at-interval '30 seconds'","n.created_at+interval '23 hours'",
+    'deadline>GREATEST(now(),available_at)','q.attempts<5','n.attempts<5',"e.verification_status='verified'"]){
+    assert.ok(statement.includes(condition),condition);
+   }
+   return {rows:[{pending:'0',nextAttemptAt:new Date()}]};
+  }
+  assert.ok(statement.includes("last_success_at=CASE WHEN $3='complete' THEN now()"));
+  assert.equal(params[2],'complete');
+  return {rowCount:1};
+ }}}};
+ const result=await runDeliveryOperations(payload,{secret,transport:{send:()=>assert.fail('empty queue')},followUp:true});
+ assert.deepEqual(result,{outcome:'complete',processed:0,accepted:0,failures:0,nextAttemptAt:null});
+ assert.equal(statements.length,5);
 });
 test('new customer admission requires real fresh durable delivery evidence',async()=>{
  const now=1800000000000;
@@ -96,6 +136,27 @@ test('new customer admission requires real fresh durable delivery evidence',asyn
  for(const row of [undefined,{...success,lastOutcome:'error'},{...success,lastSuccessAt:new Date(now-900001).toISOString()}]){
   await assert.rejects(assertFreshDeliveryHealth(async()=>({rows:row?[row]:[]}),now),/Delivery is temporarily unavailable/);
  }
+});
+test('stale admission runs the worker once and only trusts a recorded completion after it',async()=>{
+ const now=1800000000000;
+ const stale={lastOutcome:'complete',lastSuccessAt:new Date(now-30*60000).toISOString()};
+ const fresh={lastOutcome:'complete',lastSuccessAt:new Date(now).toISOString()};
+ for(const [outcome,persisted,allowed] of [
+  ['complete',fresh,true],['complete',stale,false],['complete',{...fresh,lastOutcome:'degraded'},false],
+  ['overlap',fresh,false],['maintenance',fresh,false],['disabled',fresh,false],['degraded',fresh,false],
+ ]){
+  let reads=0,refreshes=0;
+  const attempt=assertFreshDeliveryHealth(async()=>({rows:[++reads===1?stale:persisted]}),now,async()=>{
+   assert.equal(reads,1);
+   refreshes++;
+   return {outcome};
+  });
+  if(allowed)await attempt;
+  else await assert.rejects(attempt,/Delivery is temporarily unavailable/);
+  assert.equal(refreshes,1);
+  assert.equal(reads,outcome==='complete'?2:1);
+ }
+ await assertFreshDeliveryHealth(async()=>({rows:[fresh]}),now,async()=>assert.fail('a fresh completion needs no probe'));
 });
 test('new customer submissions stop before quota or persistence when delivery is stale, while accepted retries remain available',async()=>{
  const {submitCustomerEnquiry}=await import('../src/lib/customer-service.ts');

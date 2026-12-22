@@ -1,5 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {setTimeout as delay} from 'node:timers/promises';
 import {mailReadiness,notificationTransport} from '../src/lib/mail-transport.ts';
 const env={NOTIFICATION_DELIVERY_ENABLED:'true',MAIL_PROVIDER:'resend',RESEND_API_KEY:'test-not-a-key',MAIL_FROM:'sender@example.invalid',NOTIFICATION_WORKER_SECRET:'x'.repeat(32)};
 const message={to:'receiver@example.invalid',subject:'Test reference',text:'Test only',idempotencyKey:'request-1'};
@@ -23,6 +24,14 @@ test('timeouts, provider errors and invalid receipts remain generic',async()=>{
  for(const fetcher of [async()=>{throw new Error('secret address timeout');},async()=>Response.json({error:'private provider details'},{status:429}),async()=>Response.json({id:''}),async()=>new Response('broken')]){
   await assert.rejects(notificationTransport(env,fetcher).send(message),{message:'Delivery not confirmed'});
  }
+});
+test('short admission timeout aborts the transport while keeping the existing delivery key',async()=>{
+ const transport=notificationTransport(env,async(_url,options)=>{
+  assert.equal(options.headers['Idempotency-Key'],message.idempotencyKey);
+  await delay(1000,undefined,{signal:options.signal});
+  return assert.fail('a short wait must abort the provider request');
+ },5);
+ await assert.rejects(transport.send(message),{message:'Delivery not confirmed'});
 });
 test('verification retries use the snapshotted sender even after configuration changes',async()=>{
  let body;
