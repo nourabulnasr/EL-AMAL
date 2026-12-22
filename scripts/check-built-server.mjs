@@ -9,6 +9,9 @@ const origin='http://127.0.0.1:3107';
 const server=spawn(process.execPath,['node_modules/next/dist/bin/next','start','--hostname','127.0.0.1','--port','3107'],{stdio:['ignore','pipe','pipe'],windowsHide:true});
 let log='';
 let fixturePayload;
+let failed=false;
+const deadline=setTimeout(()=>{console.error(log);console.error('Built runtime regression exceeded five minutes.');server.kill('SIGKILL');process.exit(1);},300000);
+deadline.unref();
 server.stdout.on('data',chunk=>{log=(log+chunk).slice(-10000);});
 server.stderr.on('data',chunk=>{log=(log+chunk).slice(-10000);});
 try{
@@ -87,5 +90,7 @@ try{
   }
  }
  console.log('Actual bilingual ISR reuse, authenticated CMS withdrawal invalidation and customer no-store boundaries succeeded.');
-}catch(error){console.error(log);throw error;}
-finally{server.kill('SIGTERM');await fixturePayload?.destroy();}
+}catch(error){failed=true;console.error(log);console.error(error);}
+finally{server.kill('SIGTERM');try{await fixturePayload?.destroy();}catch{failed=true;console.error('Disposable built-runtime cleanup failed.');}}
+clearTimeout(deadline);
+process.exit(failed?1:0);
